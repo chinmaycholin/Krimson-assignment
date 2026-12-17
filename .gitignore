@@ -1,0 +1,18 @@
+# Python bytecode & test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Generated billing outputs & local SQLite runtime database
+bills.json
+rejects.csv
+*.db
+*.db-wal
+*.db-shm
+reception_app/reception.db*
+
+# Task prompt, original source assets, and export archives
+TASK.md
+stays.csv
+1 (2).png
+*.zip

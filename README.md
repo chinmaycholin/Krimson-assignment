@@ -10,6 +10,11 @@ python bill.py stays.csv
 
 # Run the unit and CSV integration tests
 python -m unittest -v test_bill.py
+
+# Optional FastAPI (`POST /bill`) & Reception Desk UI (auto-opens browser)
+pip install -r reception_app/requirements.txt
+python reception_app/run.py
+pytest -v reception_app/tests/test_api.py
 ```
 
 ## Assumptions
