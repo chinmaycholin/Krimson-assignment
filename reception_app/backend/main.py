@@ -26,7 +26,7 @@ FRONTEND_DIR = APP_DIR / "frontend"
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    db.init_db(seed=True)
+    db.init_db()
     yield
 
 

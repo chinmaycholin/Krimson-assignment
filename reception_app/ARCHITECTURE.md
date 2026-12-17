@@ -55,7 +55,7 @@ Uses Python's built-in `sqlite3` (`reception.db`, configurable via `RECEPTION_DB
 | `created_at` | `TEXT NOT NULL` | ISO UTC timestamp |
 | `checked_out_at` | `TEXT` | ISO UTC timestamp when settled |
 
-On first startup when the table is empty, 4 sample checked-in stays are seeded so the receptionist can immediately test searching and checking out guests, alongside creating new check-ins.
+On first startup, the database initializes cleanly with an empty `stays` table (starting booking ID suggestion at `B1001`) so the receptionist checks in real guests directly.
 
 ### 2.3 API Endpoints (`main.py`)
 

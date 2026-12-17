@@ -7,7 +7,7 @@ import os
 import re
 import sqlite3
 from contextlib import contextmanager
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterator
 
@@ -57,42 +57,6 @@ def _row_to_stay(row: sqlite3.Row) -> dict:
     }
 
 
-def _seed_initial_guests(conn: sqlite3.Connection) -> None:
-    """Populate initial active check-ins once on first startup so search/checkout works immediately."""
-    seeded = conn.execute("SELECT value FROM meta WHERE key = 'seeded'").fetchone()
-    if seeded is not None:
-        return
-
-    count = conn.execute("SELECT COUNT(*) FROM stays").fetchone()[0]
-    if count == 0:
-        today = date.today()
-        d_m2 = (today - timedelta(days=2)).isoformat()
-        d_m1 = (today - timedelta(days=1)).isoformat()
-        d_0 = today.isoformat()
-        d_p2 = (today + timedelta(days=2)).isoformat()
-        d_p3 = (today + timedelta(days=3)).isoformat()
-        now = _now_iso()
-
-        demo_rows = [
-            ("B1023", "BLR1", "Aarav Nair", "Deluxe", d_m1, None, None, 450000, 0, 0, "checked_in", None, now, None),
-            ("B1024", "BLR1", "Diya Sharma", "Suite", d_m2, None, None, 820000, 0, 0, "checked_in", None, now, None),
-            ("B1025", "BLR2", "Kabir Verma", "Standard", d_m1, d_p2, 3, 333333, 7, 35000, "checked_in", None, now, None),
-            ("B1026", "MYS1", "Neha Kulkarni", "Suite", d_0, d_p3, 3, 800000, 10, 50000, "checked_in", None, now, None),
-        ]
-        conn.executemany(
-            """
-            INSERT OR IGNORE INTO stays (
-                booking_id, property, guest, room_type, check_in, check_out,
-                nights, rate_paise, discount_pct, extras_paise, status,
-                bill_json, created_at, checked_out_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            demo_rows,
-        )
-
-    conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('seeded', '1')")
-
-
 def _ensure_nullable_checkout_columns(conn: sqlite3.Connection) -> None:
     """Migrate older stays tables where check_out/nights had NOT NULL constraints."""
     cols = conn.execute("PRAGMA table_info(stays)").fetchall()
@@ -125,8 +89,9 @@ def _ensure_nullable_checkout_columns(conn: sqlite3.Connection) -> None:
     conn.execute("DROP TABLE stays_legacy")
 
 
-def init_db(seed: bool = True) -> None:
-    """Create database tables if absent and optionally seed sample check-ins."""
+def init_db(seed: bool = False) -> None:
+    """Create database tables if absent; starts clean without pre-seeded demo entries."""
+    _ = seed  # retained for backwards compatibility with callers/tests
     with get_connection() as conn:
         conn.execute(
             """
@@ -149,21 +114,11 @@ def init_db(seed: bool = True) -> None:
             """
         )
         _ensure_nullable_checkout_columns(conn)
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS meta (
-                key TEXT PRIMARY KEY,
-                value TEXT NOT NULL
-            )
-            """
-        )
-        if seed:
-            _seed_initial_guests(conn)
 
 
 def _compute_next_booking_id(conn: sqlite3.Connection) -> str:
     rows = conn.execute("SELECT booking_id FROM stays").fetchall()
-    max_num = 1022
+    max_num = 1000
     for r in rows:
         match = re.fullmatch(r"B(\d+)", r["booking_id"])
         if match:
